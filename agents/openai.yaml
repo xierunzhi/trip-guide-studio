@@ -1,0 +1,4 @@
+interface:
+  display_name: "旅行攻略工作台"
+  short_description: "生成含天气穿衣、清单、预约、小红书和餐饮的旅行攻略"
+  default_prompt: "Use $trip-guide-studio to create a decision-ready travel guide with weather-based clothing, checklists, reservations, scenic Xiaohongshu notes, dining, and an interactive map."
