@@ -7,6 +7,8 @@ import argparse
 import shutil
 from pathlib import Path
 
+TEMPLATE_FILES = ("index.html", "styles.css", "app.js", "plans.js", "config.local.example.js")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -29,12 +31,11 @@ def main() -> int:
         )
 
     output.mkdir(parents=True, exist_ok=True)
-    for item in source.iterdir():
-        target = output / item.name
-        if item.is_dir():
-            shutil.copytree(item, target, dirs_exist_ok=args.force)
-        else:
-            shutil.copy2(item, target)
+    # Do not copy private map settings or previous exports into a new trip.
+    for name in TEMPLATE_FILES:
+        shutil.copy2(source / name, output / name)
+    if (source / ".gitignore").exists():
+        shutil.copy2(source / ".gitignore", output / ".gitignore")
 
     print(f"Created trip site at {output}")
     print("Next: edit plans.js, run validate_trip_data.mjs, then inspect index.html.")

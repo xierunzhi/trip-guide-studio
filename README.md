@@ -1,85 +1,142 @@
-# Trip Guide Studio
+# Trip Guide Studio · 旅行攻略工作台
 
-面向任意目的地的旅行攻略 Skill：生成路线、天气穿衣、Checklist、预约任务、小红书景色笔记、餐饮候选、预算和交互式地图。
+告诉 AI 你想去哪儿、玩几天、预算多少，它会帮你排路线，做成一份能在手机上查看的交互式旅行攻略。支持 **WorkBuddy 桌面端** 和 **Codex**，可用地图、逐日行程、餐饮备选、天气穿衣、行李清单、预约提醒和预算。
 
-## 在线 Demo
+**[下载 WorkBuddy 技能包 ZIP](https://github.com/xierunzhi/trip-guide-studio/raw/refs/heads/main/downloads/trip-guide-studio.zip)** · [WorkBuddy 使用教程](#workbuddy) · [Codex 安装与使用](#codex)
 
-- [青甘公路旅行攻略](https://qinggan-share.pages.dev/)：多日自驾路线、沿途景观、准备事项与实时天气。
-- [北京夏日城市短途](https://beijing-trip-share-6my.pages.dev/)：城市旅行场景下的行程、餐饮和游览信息组织。
+先看看成品长什么样 → [青甘公路旅行](https://qinggan-share.pages.dev/) · [北京夏日短途](https://beijing-trip-share-6my.pages.dev/)
 
-两个 Demo 使用同一套 Skill 生成，展示它如何适配公路旅行和城市短途等不同场景。
+<a id="workbuddy"></a>
+## 用 WorkBuddy 做第一份攻略
 
-## 相比基础版本新增了什么
+### 1. 下载并安装
 
-Trip Guide Studio 在 [hiyeshu/trip-map-builder](https://github.com/hiyeshu/trip-map-builder) 的路线规划、旅行资料调研与交互式地图工作流基础上，进一步扩展为一套更完整的旅行决策工具：
+1. 在电脑上打开 [WorkBuddy](https://www.workbuddy.cn/)。点 [下载 trip-guide-studio.zip](https://github.com/xierunzhi/trip-guide-studio/raw/refs/heads/main/downloads/trip-guide-studio.zip)，保留 ZIP 文件，**不用解压**。如果直接下载没有开始，可打开[技能包文件页](https://github.com/xierunzhi/trip-guide-studio/blob/main/downloads/trip-guide-studio.zip)，点击右上角的下载图标。
+2. 打开左侧 **专家·技能·连接器 → 技能 → 添加技能 → 上传技能**，选择刚下载的 `trip-guide-studio.zip`。在「已安装」中确认技能已启用。[查看官方图解](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Skills-Market)
+3. 新建本地任务，选择一个存放攻略的空文件夹，使用默认 **Agent** 模式。你可以全程用中文交流，无需自己运行命令，也不用申请高德 Key。
 
-1. **天气与穿衣建议**：按日期和目的地展示天气，并把温度、降水、风力和昼夜温差转化为可执行的穿衣与装备建议。
-2. **Checklist 与采购清单**：按证件、衣物、健康防护、电子设备和自驾用品分类检查，勾选状态保存在本地。
-3. **预约模块**：集中整理门票、交通、住宿和限流景点的预约节点，标明开放时间、提前量和临行复核事项。
-4. **小红书资料与出片笔记**：保留攻略来源，并为重点景观补充风貌参考、机位、时段和拍摄提示，便于快速判断是否值得去。
-5. **餐饮推荐**：按每天行程提供顺路餐厅和当地特色候选，记录人均、推荐菜、排队、停车、绕路和清淡备选。
-6. **适配不同旅行类型**：支持多路线、多日程、预算和分层信息架构；可使用高德真实驾车路线，也可在未配置 Key 时回退到 Leaflet 地图。
+> 如果下载到的是 `trip-guide-studio-main.zip`，那是整个项目的源码。请使用上面的技能包下载链接。
 
-## 安装与使用
+### 2. 先聊出一条合适的路线
 
-发布到 GitHub 后，可用 Skills 安装器安装：
+把下面这段复制到对话框，换成自己的目的地、天数和偏好。还没确定的事项可以留空。已有收藏或车票截图也可以一起发给助手，先遮住姓名、证件、订单号和二维码。
 
-```bash
-npx skills add <你的 GitHub 用户名>/trip-guide-studio
+```text
+请用 trip-guide-studio 帮我做旅行攻略。
+我们两个人从上海去成都，4 天 3 晚，日期待定。
+人均预算 2500 元，含住宿，不含往返大交通。市内坐地铁和步行。
+想看熊猫、逛老街、吃川菜，不想早起，也不想每天赶很多景点。
+请先问我会影响路线的关键信息，再给每天的安排、路上要花多久、下雨怎么改。
+等我确认后再做网页。
 ```
 
-也可以把仓库复制到 Codex Skills 目录，然后使用：
+### 3. 确认后生成网页
+
+在同一个对话中继续发送。日期未定时先看穿衣和行李建议，确定日期后再让助手补天气。
+
+```text
+就按这个方案，在当前任务文件夹里生成一份手机上能看的交互式攻略。
+请包含地图、每日行程、穿衣、清单和采购、预约、拍照参考、顺路餐厅、预算和资料来源。
+票务和开放时间优先查官方信息。查不到的写明待核实，不要编造餐厅或小红书链接。
+请检查网页，尽量导出 guide.html，告诉我点哪个文件打开。只保存在本地。
+```
+
+### 4. 查看、修改和分享
+
+| 我想做什么 | 怎么做 |
+| --- | --- |
+| 自己查看 | 在行程文件夹里双击 `index.html`，保留同目录的其他文件。 |
+| 临时改行程 | 在原对话里说“第二天下午改去公园，保留已预约项目，更新地图、交通、餐厅和预算，重新导出”。 |
+| 发给同行者看 | 检查日期、位置和个人信息后，发送 `guide.html`。对方保存后用浏览器打开，不需要安装技能。 |
+| 让朋友做自己的攻略 | 转发 [WorkBuddy 技能包](https://github.com/xierunzhi/trip-guide-studio/raw/refs/heads/main/downloads/trip-guide-studio.zip) 和[这份教程](https://github.com/xierunzhi/trip-guide-studio#workbuddy)。 |
+
+<details>
+<summary>没有“上传技能”、打不开地图，或找不到 guide.html？</summary>
+
+- **没找到技能或导入失败**　将技能 ZIP 解压到单独的文件夹，在 WorkBuddy 选择能看到 `SKILL.md` 的那一层作为工作目录。新建默认 Agent 任务，在提示词前加上“请先读当前目录的 SKILL.md，使用随附的模板和脚本，在 trips 下另建我的行程文件夹”。
+- **只得到文字**　确认已经发出第 3 步的要求，并使用可写文件的[默认 Agent 模式](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Task-Bar)。如果还没有可靠的地点信息，先补充目的地和必去点。
+- **没有 guide.html**　让助手检查能否使用 Node.js。若无法运行，仍可看 `index.html`。要分享时，让助手只把行程目录的 `index.html`、`styles.css`、`app.js` 和 `plans.js` 打成 ZIP，朋友解压后打开 `index.html`。
+- **地图或天气加载失败**　在线底图、预报和外部链接都需要网络。可以先看行程正文和清单。没有固定日期时不会显示实时天气。预报窗口以外的日期请临近出行时再查。
+- **想发网页链接**　在 WorkBuddy 打开 `guide.html`，按[轻量发布说明](https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Library/Lightweight-Publish)操作。任何拿到链接的人都能查看，发布前请确认内容适合公开。
+
+</details>
+
+<a id="codex"></a>
+## 在 Codex 中使用
+
+已安装的用户可以继续使用 `$trip-guide-studio`。新用户任选一种方式安装。
+
+**让 Codex 帮你安装**　把这句话发给 Codex。
+
+```text
+请用 $skill-installer 安装 GitHub 仓库 xierunzhi/trip-guide-studio 根目录的技能，路径为 .，安装名称为 trip-guide-studio。
+```
+
+**使用 [Skills CLI](https://github.com/vercel-labs/skills)**　按提示选择 Codex。
+
+```bash
+npx skills add xierunzhi/trip-guide-studio
+```
+
+**手动安装**　[下载源码 ZIP](https://github.com/xierunzhi/trip-guide-studio/archive/refs/heads/main.zip)，解压后把含 `SKILL.md` 的整个目录重命名为 `trip-guide-studio`，放到 `~/.agents/skills/`。Windows 对应 `%USERPROFILE%\.agents\skills\`。只在当前项目使用时放到项目的 `.agents/skills/`。如果没有显示，重启 Codex。[Codex 技能说明](https://developers.openai.com/codex/skills/)
+
+安装后在旅行工作区打开对话，保留原来的英文调用方式，也可以用中文。
 
 ```text
 Use $trip-guide-studio to plan my trip.
 ```
 
-生成网页工作副本：
+```text
+请用 $trip-guide-studio 规划杭州两天一夜，轻松步行，优先看风景和吃当地菜。
+先给路线，等我确认后再生成带地图的网页。
+```
+
+<details>
+<summary>手动生成网页和检查数据</summary>
+
+在源码根目录运行。Python 3 用于复制模板，Node.js 用于校验和导出，均只用标准库。没有 Python 时也可将 `assets/editorial-map/` 的模板文件复制到新的空目录。
 
 ```bash
 python scripts/scaffold_site.py --output ./my-trip
 ```
 
-主要编辑 `my-trip/plans.js`，完成后运行：
+按[字段说明](https://github.com/xierunzhi/trip-guide-studio/blob/main/references/data-model.md)改写 `my-trip/plans.js`。默认模板只有一条用于展示结构的散步路线。原有的[两条青甘示例数据](https://github.com/xierunzhi/trip-guide-studio/blob/main/examples/qinggan/plans.js)单独保留，供参考复杂行程的写法。
 
 ```bash
+node --check ./my-trip/plans.js
 node scripts/validate_trip_data.mjs ./my-trip/plans.js
+node scripts/export_html.mjs ./my-trip
 ```
 
-## 高德地图 Key 不包含在本项目中
+在浏览器打开 `my-trip/index.html` 核对结果。修改后重新导出 `my-trip/guide.html`。数据校验无法判断现实中的路线、营业状态或预约规则是否准确，请在出行前复核。
 
-本仓库和 ZIP **不包含作者的高德 Key、安全密钥或服务代理地址**。请不要把自己的 Key、`securityJsCode`、Cloudflare Secret 或 `.env` 文件提交到公开仓库。
+</details>
 
-### 不申请高德也可以使用
+## 地图与隐私
 
-不配置高德时，页面会自动回退到 Leaflet 地图。路线、天气、Checklist、预约、景色笔记和餐食信息仍能使用，只是不能展示高德的真实驾车道路规划。
+默认使用 Leaflet，虚线只表示点位关系。清单勾选保存在当前浏览器，同行者之间不会自动同步。分享版 `guide.html` 不加载本地高德配置，但会包含全部行程数据。分享前移除家庭住址、精确住宿点、联系方式、订单和证件等隐私信息。不要上传密钥或社交平台 Cookie。
 
-### 自行申请高德 Web JS API
+<details>
+<summary>可选设置 · 在本地工作副本启用高德驾车规划</summary>
 
-1. 访问[高德开放平台控制台](https://console.amap.com/dev/key/app)，注册并完成适用的开发者认证。
-2. 进入“应用管理”→“我的应用”→“创建新应用”。
-3. 添加 Key，服务平台选择 **Web端（JS API）**，不要误选“Web服务”。
-4. 保存获得的 **Key** 和 **安全密钥 `securityJsCode`**。
-5. 复制示例配置：
+需要展示实际驾车道路时，在[高德开放平台](https://console.amap.com/dev/key/app)创建应用，申请 **Web端（JS API）** Key 和安全密钥。使用前查看[高德配额与计费](https://lbs.amap.com/pages/base_service_price)。
 
-   ```powershell
-   Copy-Item my-trip/config.local.example.js my-trip/config.local.js
-   ```
+仅在自己的行程目录复制示例配置。以 PowerShell 为例，在项目根目录执行
 
-6. 仅在本地测试用的 `my-trip/config.local.js` 中填写：
+```powershell
+Copy-Item my-trip/config.local.example.js my-trip/config.local.js
+```
 
-   ```js
-   window.TRIP_MAP_CONFIG = {
-     amapKey: "你的 Web端（JS API）Key",
-     amapSecurityJsCode: "你的安全密钥"
-   };
-   ```
+在 `my-trip/config.local.js` 中填写自己的配置，仅限本地测试。
 
-`config.local.js` 已被 `.gitignore` 排除。提交前仍应执行 `git status`，确认它没有被追踪。
+```js
+window.TRIP_MAP_CONFIG = {
+  amapKey: "你的 Web端（JS API）Key",
+  amapSecurityJsCode: "你的安全密钥"
+};
+```
 
-### 公开网站不要明文发布安全密钥
-
-高德官方建议生产环境通过服务器代理保存安全密钥，并在页面中使用代理地址：
+公开部署时可继续用默认地图，或按[高德安全密钥文档](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)在服务器保存密钥，让前端使用代理地址。
 
 ```js
 window.TRIP_MAP_CONFIG = {
@@ -88,35 +145,10 @@ window.TRIP_MAP_CONFIG = {
 };
 ```
 
-- `amapKey` 会被浏览器加载，不能被当成真正的服务器秘密。
-- `securityJsCode` 应保存在服务器或托管平台 Secret 中，由代理转发，不要写入公开 JavaScript。
-- 根据高德控制台提供的能力设置域名、配额和用量告警。
-- 如果没有服务器代理，公开部署时宁可不启用高德，继续使用 Leaflet 备用地图。
+不要将 `config.local.js`、`.env` 或安全密钥打包、提交或公开。浏览器端的 Key 仍然可见，请按需配置域名和配额限制。
 
-参考高德官方文档：
-
-- [创建 Web端（JS API）Key](https://lbs.amap.com/api/maps-javascript-api/prepare)
-- [JS API 2.0 安全密钥使用](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)
-- [基础服务计费与月配额](https://lbs.amap.com/pages/base_service_price)
-
-## 关于免费额度
-
-高德的配额和计费规则会调整。根据官方页面在 2026 年 7 月显示的信息：
-
-- 未认证开发者的相关基础配额可能为 0。
-- 个人认证开发者当前有一定月配额，例如 JS 地图初始化和基础路径规划配额。
-- 超过月配额后可能消耗流量包或账户余额。
-- 商业发布、较大流量或特殊能力可能需要额外许可。
-
-因此本项目只说明“可以在当前个人月配额内免费使用”，不承诺 API 永久、无限或商业用途免费。启用前请在[高德计费页面](https://lbs.amap.com/pages/base_service_price)和自己的控制台重新确认。
-
-## 隐私与公开发布
-
-- 住宿默认只写城市或城区片区。
-- 不提交个人电话、订单、证件、车牌、精确住所或私人行程。
-- 不提交高德安全密钥、部署密码或社交平台 Cookie。
-- 从私人项目发布时，使用干净的新仓库，避免旧 Git 历史泄露已删除信息。
+</details>
 
 ## 鸣谢
 
-感谢 [hiyeshu/trip-map-builder](https://github.com/hiyeshu/trip-map-builder) 提供的开源项目与工作流启发。Trip Guide Studio 可以视为它的扩展增强版：保留路线规划、旅行资料调研和交互式地图的核心思路，并新增天气穿衣、Checklist、预约管理、小红书景色与出片笔记、餐饮推荐等模块，使生成的攻略更适合在出发前准备和旅途中持续使用。
+感谢 [hiyeshu/trip-map-builder](https://github.com/hiyeshu/trip-map-builder) 的开源工作流。Trip Guide Studio 在路线规划、旅行调研和交互地图的基础上，加入了天气穿衣、行李采购、预约、景色笔记、餐饮和预算。

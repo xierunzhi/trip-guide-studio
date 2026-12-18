@@ -1,171 +1,34 @@
-# Universal map data model
+# 网页字段与示例
 
-The bundled site is a no-build static application. `plans.js` is the editable content layer.
+先读 `assets/editorial-map/plans.js`。它给出了能运行的最短结构。只向工作副本写入数据，不把示意点当成真实地点。文件是 JavaScript，保留 window.TRIP_SHARED 和 window.TRIP_PLANS 两个赋值，使用纯数据，禁止拼入外部脚本。只用实际查证的 http 或 https 资料链接。
 
-## Globals
+## 结构与地图
 
-```js
-window.TRIP_SHARED = {
-  meals: {},
-  checklist: [],
-  sources: {},
-  shopping: [],
-  scenicNotes: {}
-};
+- TRIP_SHARED 存放 researchDate（餐饮调研）、itineraryUpdatedAt（行程更新）、meals、scenicNotes、checklist 和 sources。无查证记录填“待核实”。checklist 是分组数组，每组含 title、items，每项含 id、text。
+- TRIP_PLANS 是路线数组。用唯一、稳定的英文短 ID 区分不同旅行。meta.days 应等于 days 数量。meta.updatedAt 用于天气缓存，改日期或地点时一并更新。overview.sections 为数组，包含 label、title、copy。
+- 每日必须有 id、label、title、subtitle、route、drive（当天交通说明）、routeMode、routeStops 和 mealRefs。reminders 是 {title, copy} 数组，alternatives 是文字数组。
+- 每天至少两个路线点。路线点 id 在同一计划的所有天内唯一，lat、lng 采用 WGS84 数字。使用 name、kind、time、desc 和可选的 detail、reserve（官方链接）、scenic。kind 可为 start、end、spot、stop、transport、rail、supply 或 hotel。公开住宿只写片区，用片区中心点、locationPrecision:'area'、navigable:false、driveVia:false。禁止添加餐厅到 routeStops。
+- routeMode 使用 local（步行、地铁或市内公交，只标点）、rail（站点示意）、drive（自驾）。mixed 专指铁路和驾车组合，提供 driveStopIds 和 railStopIds，各至少引用当天两个有效点，另可列 transferStopIds。复杂驾车可显式给出 driveLegs，每段为当天至少两个路线点 ID，避开无关途经点。
+- 不设 overviewMarkers 时总览展示每日路线点。长行程可提供精选点数组。需要总览连线时，mapSegments 为驾车分段，railSegments 为铁路分段。每段为至少两个带 lat、lng 的点对象，不能只给 ID。无高德配置时线段仅作位置示意。
 
-window.TRIP_PLANS = [{
-  id: "route-id",
-  meta: {},
-  overview: {},
-  days: [],
-  budget: { rows: [], total: "", note: "", scope: "" },
-  checklistAdditions: [],
-  reservations: [],
-  sourceIds: []
-}];
-```
+## 日期与天气
 
-`window.TRIP_MAP_CONFIG` is optional. Supply it at runtime; do not commit real security secrets.
-
-## Day
+若已定日期，每天同时填写以下字段，dateISO 必须唯一。weather 是查询地点。网页按天取预报，超出窗口只显示待更新提示。将静态穿衣建议和天气变化预案写入 packingGuide 和每日 reminders。日期未定则同时省略 dateISO 和 weather，不拼造日期。
 
 ```js
-{
-  id: "d1",
-  label: "D1",
-  date: "8月8日 · 周六",
-  dateISO: "2026-08-08",
-  title: "抵达 → 城市中心",
-  subtitle: "低强度抵达日",
-  route: "交通枢纽 → 住宿片区 → 附近散步",
-  drive: "公共交通约60分钟",
-  routeMode: "drive",
-  routeStops: [],
-  mealRefs: ["city-1", "city-2", "city-3"],
-  reminders: [],
-  alternatives: []
-}
+dateISO: "2027-04-10", date: "4月10日", dateShort: "4/10",
+weather: {name: "上海市区", lat: 31.23, lng: 121.47, decision: "有雨时缩短户外步行"}
 ```
 
-Use `routeMode` values such as `drive`, `mixed`, `rail`, or `local`.
+## 餐饮和景色
 
-## Route stop
+在 TRIP_SHARED.meals 里以 ID 为键建立餐厅目录。餐厅 id 和键相同，包含 name、city、mealType、area、lat、lng、price、dishes、verdict、caveat、tags、researchedAt 和 confidence。按需补 researchUrl、dianpingUrl、xhsUrl。day.mealRefs 引用 0–5 个有效 ID，目标 3–5 个。缺证据时用 [] 和 mealNote 写明待查片区、时间及关键词。
 
-```js
-{
-  id: "d1-stop-1",
-  name: "城市中心住宿片区",
-  lat: 31.2304,
-  lng: 121.4737,
-  kind: "hotel",
-  time: "18:00",
-  detail: "只标示城区范围，不推荐具体住宿。",
-  locationPrecision: "area",
-  navigable: false,
-  driveVia: false
-}
-```
+路线点可含 scenic 对象，提供 title、summary、features（文字数组）、best、stay、condition 和 noteRefs（笔记 ID 数组）。在 TRIP_SHARED.scenicNotes 中以 ID 为键，记录 id、title、author、url、showcase、publishedAt、researchedAt。只写已核实的 https://www.xiaohongshu.com/ 站内直链。无直链时用 noteRefs:[] 并填写 scenic.noteSearch 作为搜索词。
 
-Allowed semantic kinds include `start`, `end`, `spot`, `stop`, `supply`, `transport`, `rail`, and `hotel`.
+## 准备与来源
 
-Rules:
-
-- IDs are unique within their scope.
-- Coordinates are finite and valid.
-- `kind: "meal"` is forbidden in `routeStops`.
-- A service-area placeholder may use `navigable:false` and `driveVia:false`.
-- Public lodging area points use `navigable:false`.
-- Put ticket/reservation URLs on the relevant stop only when official.
-
-## Meal
-
-```js
-{
-  id: "xining-1",
-  name: "Candidate name",
-  city: "西宁",
-  mealType: "晚餐",
-  area: "城西区",
-  lat: 36.61,
-  lng: 101.77,
-  price: "人均约 ¥70–100",
-  dishes: "代表菜",
-  verdict: "Why it fits this day",
-  caveat: "Queue, parking, spice, or detour warning",
-  tags: ["清淡备选"],
-  researchedAt: "YYYY-MM-DD",
-  confidence: "medium"
-}
-```
-
-Meals are independent map markers. Never add them to driving waypoints.
-
-## Weather
-
-Attach weather to a dated day only after fetching current data:
-
-```js
-weather: {
-  location: "目的地",
-  summary: "阵雨，昼夜温差大",
-  high: 23,
-  low: 11,
-  precipitation: 45,
-  wind: "西北风 3级",
-  fetchedAt: "2026-07-17T20:00:00+08:00"
-}
-```
-
-Label forecasts with update time and treat forecasts beyond the reliable window as planning climate, not fact.
-
-## Checklist state
-
-Keep browser state plan-specific:
-
-```text
-trip-guide:<schema-version>:checklist:<planId>
-```
-
-When changing keys, migrate once and never merge unrelated plan states.
-
-## Map behavior
-
-- Driving uses only route stops allowed by `driveVia`.
-- Meal mode retains the daily route and overlays meal markers.
-- Clear old routes, markers, and asynchronous results when plan/day changes.
-- Load overview routes in bounded segments.
-- Fall back to Leaflet when the primary map provider fails.
-
-## Scenic notes
-
-Store representative Xiaohongshu notes in `TRIP_SHARED.scenicNotes`. Reference them from scenic stops:
-
-```js
-scenic: {
-  title: "What makes the view distinct",
-  summary: "Decision-useful visual explanation",
-  features: ["feature 1", "feature 2"],
-  best: "Best time/light/season",
-  stay: "1–2 hours",
-  condition: "Weather, access, crowd, and safety caveat",
-  noteRefs: ["xhs-place-1", "xhs-place-2"]
-}
-```
-
-Each note includes title, author, direct URL, `showcase`, `publishedAt`, and `researchedAt`.
-
-## Reservations
-
-Each plan uses:
-
-```js
-reservations: [{
-  status: "must-book",
-  title: "Attraction or transport",
-  copy: "Window, deadline, documents, cancellation, and owner",
-  officialUrl: "https://official.example",
-  researchedAt: "YYYY-MM-DD"
-}]
-```
-
-Use only official action URLs.
+- 每条路线的 packingGuide 和 shoppingList 结构见模板。行李采购页需要非空 shoppingList。购物项 id 必须唯一。清单勾选按路线 ID 在当前浏览器单独保存。
+- reservations 数组的每项写 status、title、copy、researchedAt，能核实官方入口时填 url。明确待复核项。
+- budget 含 scope、rows、total、totalNote、note。每行含 name、amount、basis。
+- TRIP_SHARED.sources 是以 ID 为键的对象，值为 {title, note, url}。在 note 写明核实时间、证据与局限。来自用户的约束和待核实项可省略 url。计划的 sourceIds 必须引用存在的来源。

@@ -148,6 +148,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   transition: background .32s var(--ease-out), color .32s var(--ease-out);
 }
 .plan-card:nth-child(even) { border-right: 0; }
+.plan-card:only-child { grid-column: 1 / -1; border-right: 0; }
 .plan-card:hover, .plan-card:focus-visible { background: var(--navy); color: #fff; outline: 0; }
 .plan-card-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .plan-card-status { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 12px; font-weight: 650; letter-spacing: .04em; }

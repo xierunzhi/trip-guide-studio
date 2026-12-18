@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { fileURLToPath } from "node:url";
 
 const file = path.resolve(process.argv[2] || "plans.js");
 if (!fs.existsSync(file)) {
@@ -19,7 +20,10 @@ const plans = context.window.TRIP_PLANS || [];
 const shared = context.window.TRIP_SHARED || {};
 const meals = shared.meals || {};
 const scenicNotes = shared.scenicNotes || {};
-const errors = [];
+// Run the same checks as the map before checking completeness and privacy.
+const app = fileURLToPath(new URL("../assets/editorial-map/app.js", import.meta.url));
+vm.runInContext(fs.readFileSync(app, "utf8"), context, { filename: app });
+const errors = context.window.validateTripData();
 const warnings = [];
 
 const unique = (items, label) => {
@@ -32,7 +36,7 @@ const unique = (items, label) => {
 };
 
 const validCoord = (value, min, max) =>
-  Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max;
+  Number.isFinite(value) && value >= min && value <= max;
 
 unique(plans, "plans");
 if (!plans.length) errors.push("No plans found");
@@ -41,9 +45,10 @@ if (!Array.isArray(shared.checklist) || !shared.checklist.length) {
 }
 
 for (const plan of plans) {
-  unique(plan.days || [], `${plan.id}/days`);
-  if (Number(plan.meta?.days) !== (plan.days || []).length) {
-    errors.push(`${plan.id}: meta.days does not match actual day count`);
+  if (plan.id === "sample-walk") warnings.push("示例尚未替换，请勿作为真实行程交付");
+  if (!Array.isArray(plan.overview?.sections)) errors.push(`${plan.id}: missing overview.sections`);
+  for (const id of plan.sourceIds || []) {
+    if (!shared.sources?.[id]) errors.push(`${plan.id}: unknown source ${id}`);
   }
   if (!Array.isArray(plan.reservations) || !plan.reservations.length) {
     errors.push(`${plan.id}: reservations module is missing`);
@@ -56,25 +61,18 @@ for (const plan of plans) {
   }
   for (const day of plan.days || []) {
     const stops = day.routeStops || [];
-    unique(stops, `${plan.id}/${day.id}/routeStops`);
-    if (stops.length < 2) errors.push(`${plan.id}/${day.id}: fewer than 2 route stops`);
+    if (day.weather && (!validCoord(day.weather.lat, -90, 90) || !validCoord(day.weather.lng, -180, 180))) {
+      errors.push(`${plan.id}/${day.id}: invalid weather coordinates`);
+    }
 
     for (const stop of stops) {
       if (!validCoord(stop.lat, -90, 90) || !validCoord(stop.lng, -180, 180)) {
         errors.push(`${plan.id}/${day.id}/${stop.id}: invalid coordinates`);
       }
-      if (stop.kind === "meal") {
-        errors.push(`${plan.id}/${day.id}/${stop.id}: meal cannot be in routeStops`);
-      }
       if (stop.scenic) {
         const refs = stop.scenic.noteRefs || [];
         if (!refs.length && !stop.scenic.noteSearch) {
           warnings.push(`${plan.id}/${day.id}/${stop.id}: scenic Xiaohongshu note or pending search is missing`);
-        }
-        for (const ref of refs) {
-          if (!scenicNotes[ref]) {
-            errors.push(`${plan.id}/${day.id}/${stop.id}: unknown scenic note ${ref}`);
-          }
         }
       }
       if (stop.kind === "hotel") {
@@ -91,15 +89,7 @@ for (const plan of plans) {
     }
 
     const refs = day.mealRefs || [];
-    if (refs.length && (refs.length < 3 || refs.length > 5)) {
-      warnings.push(`${plan.id}/${day.id}: expected 3-5 meal candidates, found ${refs.length}`);
-    }
-    for (const ref of refs) {
-      if (!meals[ref]) errors.push(`${plan.id}/${day.id}: unknown meal reference ${ref}`);
-    }
-    if (day.dateISO && !day.weather) {
-      warnings.push(`${plan.id}/${day.id}: dated day is missing a weather target`);
-    }
+    if (refs.length < 3) warnings.push(`${plan.id}/${day.id}: 餐饮候选 ${refs.length} 家，缺少的请注明待核实`);
   }
 }
 

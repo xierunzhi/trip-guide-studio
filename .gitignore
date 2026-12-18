@@ -4,3 +4,6 @@ config.local.js
 .env.*
 .dev.vars
 .dev.vars.*
+/my-trip/
+/trips/
+__pycache__/

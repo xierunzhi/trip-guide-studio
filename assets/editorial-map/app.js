@@ -5,7 +5,7 @@
   const SHARED = window.TRIP_SHARED || {};
   const MEALS = SHARED.meals || {};
   const SCENIC_NOTES = SHARED.scenicNotes || {};
-  const RESEARCH_DATE = SHARED.researchDate || '2026-07-14';
+  const RESEARCH_DATE = SHARED.researchDate || '待核实';
   const ITINERARY_UPDATED_AT = SHARED.itineraryUpdatedAt || RESEARCH_DATE;
   const VALID_PRIMARY = new Set(['overview', 'itinerary', 'prep']);
   const VALID_DAY_PANEL = new Set(['route', 'meals']);
@@ -170,8 +170,8 @@
           ));
           if (drivingStops.length < 2) errors.push(`${plan.id}/${day.id} 没有足够的驾车规划节点`);
         }
-        if (!Array.isArray(day.mealRefs) || day.mealRefs.length < 3 || day.mealRefs.length > 5) {
-          errors.push(`${plan.id}/${day.id} 必须配置 3–5 家餐食候选`);
+        if (!Array.isArray(day.mealRefs) || day.mealRefs.length > 5) {
+          errors.push(`${plan.id}/${day.id} 请提供餐厅 ID 数组，最多 5 家，待核实时填 []`);
         }
         (day.mealRefs || []).forEach(ref => {
           if (!mealIds.has(ref)) errors.push(`${plan.id}/${day.id} 引用了不存在的餐厅：${ref}`);
@@ -216,7 +216,7 @@
           <h1 class="library-title" id="library-title">选一条适合此刻的路。</h1>
         </div>
         <div>
-          <p class="library-lede">从路线库选择一份旅行计划，查看地图、每日节点、天气穿衣、清单、预约、景色笔记、餐食和预算。模板中的青甘路线仅作为完整案例。</p>
+          <p class="library-lede">从路线库选择一份旅行计划，查看地图、每日节点、天气穿衣、清单、预约、景色笔记、餐食和预算。</p>
           <p class="library-note">餐厅调研：${escapeHTML(RESEARCH_DATE)} · 行程最后更新：${escapeHTML(ITINERARY_UPDATED_AT)} · 住宿仅标城市或片区，不含具体商家推荐</p>
         </div>
       </div>
@@ -344,8 +344,8 @@
         ${[
           ['行程结构', planTimeLabel(plan)],
           ['里程', plan.meta.distance],
-          ['驾驶强度', plan.meta.intensity],
-          ['团队预算', plan.meta.budget]
+          ['行程强度', plan.meta.intensity],
+          ['旅行预算', plan.meta.budget]
         ].map(([label,value]) => `<div class="stat"><span class="stat-label">${escapeHTML(label)}</span><div class="stat-value">${escapeHTML(value)}</div></div>`).join('')}
       </div>
       <div class="disclosure-note"><strong>住宿信息说明</strong><span>所有住宿节点只标示城市或城区片区，不推荐具体酒店、民宿或预订平台。请自行比价，并复核停车、取消和入住政策。</span></div>
@@ -426,7 +426,7 @@
   function renderMeals(plan, day, header, drive) {
     const meals = day.mealRefs.map(mealById).filter(Boolean);
     return `${header}${drive}
-      <div class="meal-intro"><strong>不是固定饭点，而是当天路线附近的候选池。</strong><span>8人建议提前确认大桌或分桌 · 正餐多为人均 ¥50–120 · 排队超过20分钟就换备选 · “片区定位”仅用于地图浏览</span></div>
+      <div class="meal-intro"><strong>${meals.length ? '沿途餐饮备选' : '餐饮待核实'}</strong><span>${escapeHTML(day.mealNote || '请按当天的路线和用餐时间，复核位置、营业状态、排队情况及饮食要求。')}</span></div>
       <div class="meal-grid">${meals.map((meal,index) => {
         const navKey = registerNav(meal);
         const dp = meal.dianpingUrl || searchUrl('https://m.dianping.com/searchshop?keyword=', `${meal.city} ${meal.name}`);
@@ -449,7 +449,7 @@
           </div>
         </article>`;
       }).join('')}</div>
-      <p class="prep-summary">餐厅信息调研于 ${escapeHTML(meals[0]?.researchedAt || RESEARCH_DATE)}。营业时间、排队和临时闭店变化快，出发前请在点评或高德再次确认。</p>`;
+      <p class="prep-summary">${meals.length ? `餐厅调研日期为 ${escapeHTML(meals[0].researchedAt || RESEARCH_DATE)}。` : ''}营业时间、排队和临时闭店变化快，出发前请在点评或高德再次确认。</p>`;
   }
 
   function checklistForPlan(plan) {
@@ -491,7 +491,7 @@
     els.viewContent.innerHTML = `
       ${contentHead('PRE-DEPARTURE', '行前 Checklist', `${done}/${items.length} 已完成 · 勾选状态只保存在本机`, '准备')}
       <div class="check-progress" id="check-progress" role="progressbar" aria-label="Checklist 完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${done}/${items.length} 已完成"><div class="progress-track"><div class="progress-bar" id="check-progress-bar" style="--progress:${percent / 100}"></div></div><span class="progress-value" id="check-progress-value">${percent}%</span></div>
-      <p class="prep-summary">通用车辆与高原清单会在两条路线中复用；每条路线的预约和特殊路段提醒单独保存。</p>
+      <p class="prep-summary">按出发前的准备进度逐项勾选。每条路线单独记录。</p>
       ${groups.map(group => `<section class="check-group"><h3>${escapeHTML(group.title)}</h3><div class="check-list">${group.items.map(item => `
         <label class="check-item"><input type="checkbox" data-check-id="${escapeHTML(item.id)}" ${state[item.id] ? 'checked' : ''}><span>${escapeHTML(item.text)}</span></label>`).join('')}</div></section>`).join('')}
       <div class="action-row"><button class="text-action" type="button" data-reset-checklist>清空当前路线勾选</button></div>`;
@@ -505,8 +505,8 @@
     const done = items.filter(item => state[item.id]).length;
     const percent = items.length ? Math.round(done / items.length * 100) : 0;
     els.viewContent.innerHTML = `
-      ${contentHead('PACK & BUY', '行李与采购', '先按三层穿衣法装个人行李，再由两辆车分摊共享物资。', '采购')}
-      <p class="prep-summary">建议按“贴身层 + 保暖层 + 防风防雨层”组合，不必为9天准备9整套衣服。天气页会结合每天的最低体感、降水和阵风给出动态穿衣提示。</p>
+      ${contentHead('PACK & BUY', '行李与采购', '先检查已有物品，再按出行人数补齐需要采购的物品。', '采购')}
+      <p class="prep-summary">按行程天数和洗衣条件安排换洗衣物，临行前根据体感温度、降水和风力调整。</p>
       <div class="packing-sections">${guide.map(section => `
         <section class="packing-section">
           <div class="packing-head"><h3>${escapeHTML(section.title)}</h3>${section.note ? `<p>${escapeHTML(section.note)}</p>` : ''}</div>
@@ -514,7 +514,7 @@
             <article class="packing-card"><span class="packing-quantity">${escapeHTML(item.quantity)}</span><h4>${escapeHTML(item.name)}</h4><p>${escapeHTML(item.note)}</p></article>`).join('')}</div>
         </section>`).join('')}</div>
       <section class="shopping-board">
-        <div class="shopping-heading"><div><h3>8人2车采购清单</h3></div><p>建议指定1名总采购负责人、每车1名物资员，并以负责人设备的勾选为准；清单内容会随网页更新，但勾选状态不会自动同步给其他队友。</p></div>
+        <div class="shopping-heading"><div><h3>采购清单</h3></div><p>勾选状态只保存在当前设备。多人出行时可指定一人记录采购进度。</p></div>
         <div class="check-progress" id="shopping-progress" role="progressbar" aria-label="采购清单完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${done}/${items.length} 已完成"><div class="progress-track"><div class="progress-bar" id="shopping-progress-bar" style="--progress:${percent / 100}"></div></div><span class="progress-value" id="shopping-progress-value">${percent}%</span></div>
         ${groups.map(group => `<section class="check-group"><h3>${escapeHTML(group.title)}</h3>${group.note ? `<p class="group-note">${escapeHTML(group.note)}</p>` : ''}<div class="check-list">${(group.items || []).map(item => `
           <label class="check-item shopping-item"><input type="checkbox" data-shopping-id="${escapeHTML(item.id)}" ${state[item.id] ? 'checked' : ''}><span class="shopping-copy"><span class="shopping-title"><strong>${escapeHTML(item.name)}</strong>${item.priority ? `<em>${escapeHTML(item.priority)}</em>` : ''}</span><span class="shopping-quantity-line">${escapeHTML(item.quantity)}</span>${item.note ? `<small>${escapeHTML(item.note)}</small>` : ''}</span></label>`).join('')}</div></section>`).join('')}
@@ -620,7 +620,7 @@
       els.viewContent.innerHTML = `
         ${contentHead('TRIP ARCHIVE', '天气页已归档', `这段行程已于 ${completedAt} 结束，实时预报不再更新。`, '归档')}
         <div class="weather-toolbar"><div><strong>历史行程 · 停止刷新</strong><span>原计划地点与穿衣建议仍保留在行李采购页</span></div><div class="weather-actions"><a class="text-action" href="https://open-meteo.com/" target="_blank" rel="noopener">查看当前天气</a></div></div>
-        <div class="archive-message"><strong>为什么不再显示九张天气卡？</strong><p>短期预报只能覆盖未来日期，旅程结束后继续显示“日期已过”没有帮助。需要回看装备建议时，请进入“行李采购”；需要查看当地现在的天气，可使用上方入口。</p></div>`;
+        <div class="archive-message"><strong>为什么停止更新预报？</strong><p>短期预报只能覆盖未来日期，旅程结束后继续显示“日期已过”没有帮助。需要回看装备建议时，请进入“行李采购”；需要查看当地现在的天气，可使用上方入口。</p></div>`;
       return;
     }
     els.viewContent.innerHTML = `
@@ -759,7 +759,7 @@
     const scope = plan.budget.scope || plan.meta.party || '团队合计';
     els.viewContent.innerHTML = `${contentHead('BUDGET', `${scope}粗略预算`, plan.budget.note, '预算')}
       <div class="budget-wrap"><table class="budget-table"><thead><tr><th>项目</th><th>${escapeHTML(scope)}</th><th>估算依据</th></tr></thead><tbody>${plan.budget.rows.map(row => `<tr><td>${escapeHTML(row.name)}</td><td>${escapeHTML(row.amount)}</td><td>${escapeHTML(row.basis)}</td></tr>`).join('')}<tr class="budget-total"><td>建议总预算</td><td>${escapeHTML(plan.budget.total)}</td><td>${escapeHTML(plan.budget.totalNote)}</td></tr></tbody></table></div>
-      <div class="notice"><strong>预算不是报价</strong>旺季住宿、能源价格、租车订单附加、临时绕行与景区小交通是主要变量；违章、个人购物和订单外增值服务未计入。</div>`;
+      <div class="notice"><strong>费用说明</strong>请核对预算包含的项目、计费人数和日期，最终金额以实际订单为准。</div>`;
   }
 
   function renderSources(plan) {
@@ -768,7 +768,7 @@
     const scenicNoteIds = [...new Set((plan.days || []).flatMap(day => (day.routeStops || []).flatMap(stop => stop.scenic?.noteRefs || [])))];
     const scenicNotes = scenicNoteIds.map(id => SCENIC_NOTES[id]).filter(Boolean);
     els.viewContent.innerHTML = `${contentHead('RESEARCH NOTES', '资料来源', '官方信息定规则；大众点评看餐厅硬信号；小红书只补近期体验和避坑。', '资料')}
-      <div class="source-list">${sources.map((source,index) => `<article class="source-row"><span class="source-index">${String(index + 1).padStart(2,'0')}</span><div><h3>${escapeHTML(source.title)}</h3><p>${escapeHTML(source.note)}</p></div><a href="${escapeHTML(source.url)}" target="_blank" rel="noopener">查看来源</a></article>`).join('')}</div>
+      <div class="source-list">${sources.map((source,index) => `<article class="source-row"><span class="source-index">${String(index + 1).padStart(2,'0')}</span><div><h3>${escapeHTML(source.title)}</h3><p>${escapeHTML(source.note)}</p></div>${source.url ? `<a href="${escapeHTML(source.url)}" target="_blank" rel="noopener">查看来源</a>` : ''}</article>`).join('')}</div>
       ${scenicNotes.length ? `<section class="source-group"><h2>沿途景观实拍笔记</h2><p>这些链接用于提前感受地貌、判断季节与拍摄视角；票务、开放和道路状态仍以官方临行信息为准。</p><div class="source-list">${scenicNotes.map((note,index) => `<article class="source-row"><span class="source-index">${String(index + 1).padStart(2,'0')}</span><div><h3>${escapeHTML(note.title)}</h3><p>${escapeHTML(note.showcase || '')}${note.author ? ` · ${escapeHTML(note.author)}` : ''}${note.publishedAt ? ` · 发布 ${escapeHTML(note.publishedAt)}` : ''}${note.researchedAt ? ` · 调研 ${escapeHTML(note.researchedAt)}` : ''}</p></div><a href="${escapeHTML(note.url)}" target="_blank" rel="noopener noreferrer">看实拍</a></article>`).join('')}</div></section>` : ''}`;
   }
 
@@ -886,7 +886,8 @@
       if (!window.L) return false;
       container.innerHTML = '';
       backend = 'leaflet';
-      map = L.map(container,{zoomControl:true,attributionControl:true}).setView([36.6,101.8],5);
+      const origin = (lastRenderArgs?.[0] || PLANS[0]).days[0].routeStops[0];
+      map = L.map(container,{zoomControl:true,attributionControl:true}).setView([origin.lat,origin.lng],10);
       const tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
       tiles.on('tileerror',() => setStatus('备用底图瓦片暂不可用 · 正文与路线节点仍可正常使用'));
       setStatus(statusText);
@@ -917,7 +918,7 @@
       if (window.AMap && amapConfig.amapKey && amapSecurityReady) {
         try {
           backend = 'amap';
-          map = new AMap.Map(container,{viewMode:'2D',lang:'zh_cn',mapStyle:'amap://styles/normal',zoom:5,center:[101.8,36.6]});
+          map = new AMap.Map(container,{viewMode:'2D',lang:'zh_cn',mapStyle:'amap://styles/normal',zoom:10,center:amapPos(lastRenderArgs[0].days[0].routeStops[0])});
           if (typeof map.on === 'function') map.on('error',() => switchToLeaflet('高德地图鉴权或加载失败 · 已切换备用底图'));
           setStatus('高德官方底图 · 实际驾车道路');
           return true;
@@ -1052,15 +1053,15 @@
 
     function render(plan,day,panel) {
       lastRenderArgs = [plan,day,panel];
+      els.mapTitle.textContent = day ? `${dayNavLabel(day)} · ${panel === 'meals' ? '餐食地图' : '今日路线'}` : `${plan.meta.shortTitle || plan.meta.title} · 路线总览`;
+      els.mapCaption.textContent = day ? `${day.route}｜${day.routeMode === 'rail' ? '铁路段为虚线示意，不会调用驾车规划。' : day.routeMode === 'local' ? '市内机动日只显示地点，不请求跨城驾车路线。' : day.routeMode === 'mixed' ? '虚线为示意，实际路线以导航为准。' : Array.isArray(day.driveLegs) && day.driveLegs.length ? '按行程分段展示，片区坐标仅用于路线预览。' : '餐厅以及片区级休息/补给标记不会进入强制驾车途经点。'}` : `${plan.meta.startEnd || plan.meta.title}｜地点按行程顺序标记，虚线仅作位置示意。`;
       if (!ensure()) return;
       clear();
       const renderToken = token;
-      els.mapTitle.textContent = day ? `${dayNavLabel(day)} · ${panel === 'meals' ? '餐食地图' : '今日路线'}` : `${plan.meta.shortTitle} · 路线总览`;
-      els.mapCaption.textContent = day ? `${day.route}｜${day.routeMode === 'rail' ? '铁路段为虚线示意，不会调用驾车规划。' : day.routeMode === 'local' ? '市内机动日只显示地点，不请求跨城驾车路线。' : day.routeMode === 'mixed' ? '深蓝线调用真实驾车道路；朱红虚线表示铁路与还车后接驳。' : Array.isArray(day.driveLegs) && day.driveLegs.length ? '深蓝线按去程与返程分段规划；片区坐标仅用于路线预览，导航请搜索完整地点名。' : '餐厅以及片区级休息/补给标记不会进入强制驾车途经点。'}` : `${plan.meta.startEnd}｜总览按主要落脚点拆分规划；朱红虚线表示铁路往返。`;
-      if (backend === 'amap') setStatus('高德官方底图 · 实际驾车道路');
+      setStatus(backend === 'amap' ? '高德地图 · 虚线仅作示意' : '备用底图 · 虚线仅作示意');
 
       if (!day) {
-        const markers = plan.overviewMarkers || [];
+        const markers = plan.overviewMarkers?.length ? plan.overviewMarkers : plan.days.flatMap(d => d.routeStops);
         markers.forEach((item,index) => addMarker(item,String(index + 1).padStart(2,'0')));
         (plan.mapSegments || []).forEach((segment,index) => route(segment,`${plan.id}:overview:${index}`,false,renderToken));
         (plan.railSegments || []).forEach(segment => connector(segment,false));
@@ -1070,8 +1071,10 @@
         day.routeStops.forEach((stop,index) => addMarker(stop,String(index + 1).padStart(2,'0')));
         if (day.routeMode === 'rail') {
           connector(day.routeStops,true);
-          setStatus(`${backend === 'amap' ? '高德底图' : '备用底图'} · 铁路返程为站点示意`);
+          setStatus(`${backend === 'amap' ? '高德底图' : '备用底图'} · 铁路为站点示意`);
         } else if (day.routeMode === 'local') {
+          if (backend === 'amap') map.setFitView(overlays,false,[36,36,36,36],15);
+          if (backend === 'leaflet') map.fitBounds(day.routeStops.map(item => [item.lat,item.lng]),{padding:[24,24],maxZoom:15});
           setStatus(`${backend === 'amap' ? '高德底图' : '备用底图'} · 市内机动日不调用驾车规划`);
         } else if (Array.isArray(day.driveLegs) && day.driveLegs.length) {
           const stopById = new Map(day.routeStops.map(stop => [stop.id, stop]));
@@ -1081,7 +1084,7 @@
           });
           if (backend === 'amap' && day.routeStops.length) map.setFitView(overlays,false,[36,36,36,36],10);
           if (backend === 'leaflet' && day.routeStops.length) map.fitBounds(day.routeStops.map(item => [item.lat,item.lng]),{padding:[24,24]});
-          setStatus(`${backend === 'amap' ? '高德官方底图 · 实际驾车道路' : '备用底图'} · 去程与返程分两段规划`);
+          setStatus(`${backend === 'amap' ? '高德官方底图 · 实际驾车道路' : '备用底图'} · 驾车路线分段展示`);
         } else if (day.routeMode === 'mixed') {
           const stopById = new Map(day.routeStops.map(stop => [stop.id, stop]));
           const drivingStops = (day.driveStopIds || []).map(id => stopById.get(id)).filter(Boolean);
@@ -1092,7 +1095,7 @@
           if (transferStops.length >= 2) connector(transferStops,false);
           if (backend === 'amap' && day.routeStops.length) map.setFitView(overlays,false,[36,36,36,36],10);
           if (backend === 'leaflet' && day.routeStops.length) map.fitBounds(day.routeStops.map(item => [item.lat,item.lng]),{padding:[24,24]});
-          setStatus(`${backend === 'amap' ? '高德官方底图 · 实际驾车道路' : '备用底图'} · 铁路与还车后接驳为虚线示意`);
+          setStatus(`${backend === 'amap' ? '高德官方底图 · 实际驾车道路' : '备用底图'} · 铁路与接驳为虚线示意`);
         } else {
           const drivingStops = day.routeStops.filter((stop,index,list) => (
             index === 0 || index === list.length - 1 || stop.driveVia === true || !['stop','supply'].includes(stop.kind)
@@ -1214,7 +1217,12 @@
     els.mapCollapse.addEventListener('click',() => {
       const collapsed = !els.mapColumn.classList.contains('is-collapsed');
       setMapCollapsed(collapsed, true);
-      if (!collapsed) window.setTimeout(() => MapManager.resize(),260);
+      if (!collapsed) window.setTimeout(() => {
+        if (currentState.view !== 'plan' || currentState.primary === 'prep') return;
+        // Only the expanded map has a usable height for fitting the route.
+        MapManager.resize();
+        MapManager.render(currentState.plan,currentState.day,currentState.dayPanel);
+      },260);
     });
     window.addEventListener('hashchange',render);
     window.addEventListener('resize',() => MapManager.resize());
@@ -1251,5 +1259,6 @@
     render();
   }
 
-  document.addEventListener('DOMContentLoaded',init);
+  if (typeof document === 'undefined') window.validateTripData = validateData;
+  else document.addEventListener('DOMContentLoaded',init);
 }());
